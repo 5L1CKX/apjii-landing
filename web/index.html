@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="form-mode" content="live">
+<meta name="robots" content="noindex">
+<title>Webinar registration | nasctech</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <div class="brand">
+    <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="4" fill="currentColor"/><path d="M14 14a14 14 0 0 0 0 20M34 14a14 14 0 0 1 0 20M8 8a22 22 0 0 0 0 32M40 8a22 22 0 0 1 0 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+    <span class="brand-text"><span class="brand-name">nasctech</span><span class="brand-tag">Powering efficiency</span></span>
+  </div>
+  <div class="tools">
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" data-lang="en" aria-pressed="true">EN</button>
+      <button type="button" data-lang="id" aria-pressed="false">ID</button>
+    </div>
+    <button type="button" class="theme" id="theme" aria-label="Toggle theme"></button>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="fibres" aria-hidden="true"></div>
+    <p class="eyebrow" data-i18n="eyebrow">Online webinar</p>
+    <h1 data-i18n="title">Digital operations for telecom networks</h1>
+    <p class="lead" data-i18n="lead">Join our live webinar and see how nasctech STREAMLINE&trade; turns network data into everyday efficiency.</p>
+    <ul class="actions">
+      <li><span class="dot">1</span><span data-i18n="act1">View the live webinar</span></li>
+      <li><span class="dot">2</span><span data-i18n="act2">Book a demo</span></li>
+      <li><span class="dot">3</span><span data-i18n="act3">Explore STREAMLINE&trade;</span></li>
+    </ul>
+  </section>
+
+  <section class="grid">
+    <article class="card about">
+      <h2 data-i18n="aboutTitle">What the webinar covers</h2>
+      <ul class="points">
+        <li data-i18n="p1">Placeholder: short overview of the topic and the speakers.</li>
+        <li data-i18n="p2">Placeholder: what you will see in the live demonstration.</li>
+        <li data-i18n="p3">Placeholder: who the webinar is for and how long it lasts.</li>
+      </ul>
+      <p class="muted" data-i18n="date">Date and time: to be announced. We will send the invitation to your email.</p>
+    </article>
+
+    <article class="card formcard">
+      <h2 data-i18n="formTitle">Register for the webinar</h2>
+      <form id="reg" novalidate data-endpoint="/api/register">
+        <input type="hidden" name="src" id="src">
+        <input type="hidden" name="lang" id="lang">
+        <div class="field">
+          <label for="name"><span data-i18n="fName">Name</span> <b aria-hidden="true">*</b></label>
+          <input id="name" name="name" type="text" autocomplete="name" required maxlength="120">
+          <small class="err" data-err="name" data-i18n="eName">Please enter your name.</small>
+        </div>
+        <div class="field">
+          <label for="email"><span data-i18n="fEmail">Email</span> <b aria-hidden="true">*</b></label>
+          <input id="email" name="email" type="email" inputmode="email" autocomplete="email" required maxlength="200">
+          <small class="err" data-err="email" data-i18n="eEmail">Please enter a valid email address.</small>
+        </div>
+        <div class="field">
+          <label for="company" data-i18n="fCompany">Company</label>
+          <input id="company" name="company" type="text" autocomplete="organization" maxlength="200">
+        </div>
+        <div class="field">
+          <label for="position" data-i18n="fPosition">Position</label>
+          <input id="position" name="position" type="text" autocomplete="organization-title" maxlength="200">
+        </div>
+        <div class="field">
+          <label for="phone" data-i18n="fPhone">Phone, with country code</label>
+          <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="40" placeholder="+62 ...">
+        </div>
+        <label class="check">
+          <input type="checkbox" name="demo" id="demo">
+          <span data-i18n="fDemo">I am also interested in a demo</span>
+        </label>
+        <label class="check">
+          <input type="checkbox" name="consent" id="consent" required>
+          <span data-i18n="fConsent">I agree that nasctech processes my personal data to send me an invitation to the webinar. Placeholder text, to be approved.</span>
+        </label>
+        <small class="err" data-err="consent" data-i18n="eConsent">Consent is required to register.</small>
+        <button type="submit" class="btn" data-i18n="submit">Register</button>
+        <p class="form-error" id="formError" role="alert" hidden data-i18n="eSend">Could not send the form. Please try again later.</p>
+      </form>
+      <div class="thanks" id="thanks" hidden tabindex="-1">
+        <h2 data-i18n="thanksTitle">Thank you!</h2>
+        <p data-i18n="thanksText">You are registered. We will send the invitation to your email.</p>
+        <p class="demo-note" id="demoNote" hidden data-i18n="demoNote">Demo mode: nothing was sent or stored.</p>
+      </div>
+    </article>
+  </section>
+</main>
+
+<footer class="foot">
+  <a href="https://www.nasctech.com">www.nasctech.com</a>
+  <a href="mailto:info@nasctech.com">info@nasctech.com</a>
+  <a href="mailto:sales@nasctech.com">sales@nasctech.com</a>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

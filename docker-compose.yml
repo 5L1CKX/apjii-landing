@@ -1,0 +1,16 @@
+services:
+  landing:
+    build: .
+    image: apjii-landing:1.0.0
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATA_DIR: /data
+      PORT: "8000"
+    ports:
+      - "127.0.0.1:${HOST_PORT:-8000}:8000"
+    volumes:
+      - landing-data:/data
+
+volumes:
+  landing-data:

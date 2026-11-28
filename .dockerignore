@@ -1,0 +1,13 @@
+.git
+.venv
+venv
+data
+docs
+qr
+tests
+scripts
+.env
+__pycache__
+*.pyc
+CLAUDE.md
+.claude

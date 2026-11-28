@@ -1,0 +1,18 @@
+# Versioning
+
+Semantic Versioning 2.0.0, tags look like `v1.2.3` and are annotated.
+
+- MAJOR: incompatible changes (new required variables, changed data schema, removed behaviour).
+- MINOR: new backward compatible features.
+- PATCH: bug fixes.
+
+The same number is used in the git tag, the image tag in `docker-compose.yml` and in the archive name produced by `deliver.*`.
+
+## Releases
+
+### v1.0.0
+
+- Registration page in English and Indonesian, demo mode for the preview.
+- Flask backend with SQLite storage, admin page under Basic auth and CSV export.
+- Docker image and compose file, `start.*` for local runs, `deliver.*` for the archive.
+- QR code for `https://go.nasctech.com/apjii`.

@@ -1,0 +1,12 @@
+# --- claude-artifacts: begin ---
+CLAUDE.md
+.claude/
+memory/
+scratchpad/
+# --- claude-artifacts: end ---
+.venv/
+venv/
+__pycache__/
+.env
+data/
+*.db
