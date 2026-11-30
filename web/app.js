@@ -24,6 +24,8 @@
       eEmail: "Please enter a valid email address.",
       eConsent: "Consent is required to register.",
       eSend: "Could not send the form. Please try again later.",
+      ePhone: "Please enter a valid phone number or leave it empty.",
+      eBusy: "Too many registrations from your network right now. Please try again in a few minutes.",
       submit: "Register",
       thanksTitle: "Thank you!",
       thanksText: "You are registered. We will send the invitation to your email.",
@@ -54,6 +56,8 @@
       eEmail: "Silakan masukkan alamat email yang valid.",
       eConsent: "Persetujuan diperlukan untuk mendaftar.",
       eSend: "Formulir gagal dikirim. Silakan coba lagi nanti.",
+      ePhone: "Masukkan nomor telepon yang valid atau kosongkan.",
+      eBusy: "Terlalu banyak pendaftaran dari jaringan Anda saat ini. Silakan coba lagi beberapa menit lagi.",
       submit: "Daftar",
       thanksTitle: "Terima kasih!",
       thanksText: "Pendaftaran Anda berhasil. Undangan akan kami kirim ke email Anda.",
@@ -62,10 +66,12 @@
     }
   };
 
-  var EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  var EMAIL = /^[A-Za-z0-9.!#$%&'*+\/=?^_`{|}~-]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*\.[A-Za-z]{2,24}$/;
+  var PHONE = /^\+?[0-9 ().-]{5,40}$/;
   var form = document.getElementById("reg");
   var thanks = document.getElementById("thanks");
   var formError = document.getElementById("formError");
+  var formBusy = document.getElementById("formBusy");
   var mode = (document.querySelector('meta[name="form-mode"]') || {}).content || "live";
   var lang = "en";
 
@@ -117,11 +123,14 @@
   function validate() {
     var name = form.elements.name.value.trim();
     var email = form.elements.email.value.trim();
+    var phone = form.elements.phone.value.trim();
     var consent = form.elements.consent.checked;
+    var phoneOk = !phone || (PHONE.test(phone) && phone.replace(/\D/g, "").length >= 6);
     setInvalid("name", !name);
     setInvalid("email", !EMAIL.test(email));
+    setInvalid("phone", !phoneOk);
     setInvalid("consent", !consent);
-    return !!name && EMAIL.test(email) && consent;
+    return !!name && EMAIL.test(email) && phoneOk && consent;
   }
 
   function payload() {
@@ -135,7 +144,8 @@
       demo: f.demo.checked,
       consent: f.consent.checked,
       src: f.src.value,
-      lang: lang
+      lang: lang,
+      website: f.website.value
     };
   }
 
@@ -149,6 +159,7 @@
   form.addEventListener("submit", function (e) {
     e.preventDefault();
     formError.hidden = true;
+    formBusy.hidden = true;
     if (!validate()) return;
     if (mode === "demo") {
       done();
@@ -161,6 +172,18 @@
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload())
     }).then(function (res) {
+      if (res.status === 429) {
+        formBusy.hidden = false;
+        return;
+      }
+      if (res.status === 400) {
+        return res.json().then(function (data) {
+          (data.errors || []).forEach(function (name) {
+            if (form.querySelector('[name="' + name + '"]')) setInvalid(name, true);
+          });
+          if (!(data.errors || []).length) formError.hidden = false;
+        });
+      }
       if (!res.ok) throw new Error("status " + res.status);
       done();
     }).catch(function () {

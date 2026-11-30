@@ -52,6 +52,10 @@
       <form id="reg" novalidate data-endpoint="/api/register">
         <input type="hidden" name="src" id="src">
         <input type="hidden" name="lang" id="lang">
+        <div class="hp" aria-hidden="true">
+          <label for="website">Website</label>
+          <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
+        </div>
         <div class="field">
           <label for="name"><span data-i18n="fName">Name</span> <b aria-hidden="true">*</b></label>
           <input id="name" name="name" type="text" autocomplete="name" required maxlength="120">
@@ -73,6 +77,7 @@
         <div class="field">
           <label for="phone" data-i18n="fPhone">Phone, with country code</label>
           <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="40" placeholder="+62 ...">
+          <small class="err" data-err="phone" data-i18n="ePhone">Please enter a valid phone number or leave it empty.</small>
         </div>
         <label class="check">
           <input type="checkbox" name="demo" id="demo">
@@ -85,6 +90,7 @@
         <small class="err" data-err="consent" data-i18n="eConsent">Consent is required to register.</small>
         <button type="submit" class="btn" data-i18n="submit">Register</button>
         <p class="form-error" id="formError" role="alert" hidden data-i18n="eSend">Could not send the form. Please try again later.</p>
+        <p class="form-error" id="formBusy" role="alert" hidden data-i18n="eBusy">Too many registrations from your network right now. Please try again in a few minutes.</p>
       </form>
       <div class="thanks" id="thanks" hidden tabindex="-1">
         <h2 data-i18n="thanksTitle">Thank you!</h2>

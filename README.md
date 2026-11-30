@@ -57,7 +57,7 @@ python -m venv .venv
 What the support team needs:
 
 1. A host with Docker and a reverse proxy that terminates HTTPS for `go.nasctech.com` (DNS record and certificate are on your side).
-2. This repository at the `v1.0.0` tag.
+2. This repository at the `v1.1.0` tag.
 
 Steps:
 
@@ -70,10 +70,10 @@ docker compose up -d --build
 Or without compose:
 
 ```
-docker build -t apjii-landing:1.0.0 .
+docker build -t apjii-landing:1.1.0 .
 docker run -d --name apjii-landing --restart unless-stopped \
   --env-file .env -e DATA_DIR=/data -p 127.0.0.1:8000:8000 \
-  -v apjii-landing-data:/data apjii-landing:1.0.0
+  -v apjii-landing-data:/data apjii-landing:1.1.0
 ```
 
 Image: based on `python:3.12-slim`, runs as a non-root user, serves with gunicorn (2 workers).
@@ -90,6 +90,8 @@ Variables:
 | `PORT` | no | Listening port inside the container, default `8000`. |
 | `TRUST_PROXY` | no | `1` (default) trusts one proxy hop for `X-Forwarded-*`. Set `0` if the container is exposed directly. |
 | `HOST_PORT` | no | Only for compose: host port on `127.0.0.1`. |
+| `REGISTER_LIMIT` / `REGISTER_WINDOW` | no | How many registrations one IP can send per window in seconds. Default 60 per 600. Kept high on purpose: at the event many phones come from one Wi-Fi and one public IP. |
+| `ADMIN_FAIL_LIMIT` / `ADMIN_FAIL_WINDOW` | no | Wrong `/admin` passwords allowed from one IP per window in seconds before it is locked with 429. Default 10 per 900. |
 
 Data volume: `/data` holds `registrations.sqlite3`. Keep it on a named volume or a bind mount and include it in backups. Without the volume the registrations are lost when the container is recreated.
 
@@ -121,7 +123,24 @@ Deleting a test row:
 docker compose exec landing python -c "import sqlite3;c=sqlite3.connect('/data/registrations.sqlite3');c.execute('DELETE FROM registrations WHERE email=?',('test@example.com',));c.commit()"
 ```
 
-Registrations store personal data. The IP address is not stored. Access to `/admin` and the volume should be limited to the people who handle the invitations.
+Registrations store personal data. The IP address is not stored in the registrations. For rate limits the app keeps a keyed hash of the IP (not the IP itself) in the `throttle` table for one hour, then deletes it. Access to `/admin` and the volume should be limited to the people who handle the invitations.
+
+## Security
+
+What the backend does against the usual attacks:
+
+- SQL injection: every query is parameterized, column names come only from constants. A value like `'); DROP TABLE ...` is stored as plain text.
+- XSS: the page fills texts through `textContent`, the admin table is rendered by Jinja with autoescape. The site sends a strict `Content-Security-Policy` (only own scripts and styles, no inline code); the admin page allows only its own style block via a per-request nonce and no scripts at all.
+- CSRF and posts from other sites: `/api/register` accepts only `application/json` (a plain HTML form from another site cannot send it, so it gets 415) and rejects a foreign `Origin` with 403.
+- Spam bots: a hidden honeypot field `website`. If it is filled, the server answers 201 and stores nothing, so the bot does not learn it was caught. Plus a per-IP limit (see `REGISTER_LIMIT`).
+- Password guessing on `/admin`: after `ADMIN_FAIL_LIMIT` wrong passwords from one IP the admin is closed for that IP for `ADMIN_FAIL_WINDOW` seconds, even with the right password. Password check runs in constant time.
+- Junk in fields: control and invisible characters (null bytes, RTL override, zero-width) are removed, whitespace is collapsed, length is cut. Email and phone are checked by format on both sides, email is stored lowercase.
+- Duplicates: the same email registered again updates its row instead of adding a second one. The answer is the same either way, so the form does not reveal who is already registered.
+- CSV export: cells starting with `= + - @` get an apostrophe, so Excel does not run them as formulas.
+- Other headers: `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, HSTS on HTTPS, `no-store` and `noindex` on `/api` and `/admin`.
+- Request body is limited to 16 KB, unknown paths are 404, files outside `web/` are never served.
+
+HTTPS itself is on the reverse proxy. Basic auth over plain HTTP sends the password in clear text, so `/admin` must be opened only through `https://`.
 
 ## How the data flows
 
@@ -133,12 +152,15 @@ phone scans QR
 
 web/app.js in the browser
   - takes the source from ?src= or from the path ("apjii"; "direct" for the root)
-  - checks name, email format and consent
+  - checks name, email and phone format and consent
+  - sends the hidden honeypot field "website" (empty for people)
   - POST /api/register  (JSON)
 
 app/main.py  POST /api/register
-  -> app/validation.py  trims and limits fields, cleans the source, requires name, email, consent
-  -> app/storage.py     INSERT into DATA_DIR/registrations.sqlite3
+  -> Origin check, JSON only, per-IP limit (app/storage.py, table throttle)
+  -> honeypot filled: answer 201, store nothing
+  -> app/validation.py  removes control chars, trims and limits fields, checks email and phone, requires name, email, consent
+  -> app/storage.py     INSERT, or UPDATE of the row with the same email, in DATA_DIR/registrations.sqlite3
 
 organizer opens /admin (Basic auth, ADMIN_USER / ADMIN_PASSWORD from the environment)
   -> app/storage.py reads all rows

@@ -218,6 +218,7 @@ input:focus-visible, button:focus-visible, a:focus-visible {
 .btn[disabled] { opacity: 0.6; cursor: progress; }
 
 .form-error { color: var(--danger); margin: 0.75rem 0 0; }
+.hp { position: absolute; left: -200vw; top: auto; width: 1px; height: 1px; overflow: hidden; }
 .thanks:focus { outline: none; }
 .thanks h2 { color: var(--accent); }
 .demo-note { color: var(--warn); }

@@ -1,15 +1,18 @@
 import csv
+import hashlib
 import hmac
 import io
 import re
+import secrets
 from functools import wraps
+from urllib.parse import urlsplit
 
 from flask import Flask, Response, abort, jsonify, render_template_string, request, send_from_directory
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from .config import Settings, load_settings
 from .storage import COLUMNS, Storage
-from .validation import parse_registration
+from .validation import is_bot, parse_registration
 
 STATIC_FILES = {"style.css", "app.js"}
 RESERVED = {"api", "admin", "healthz"}
@@ -22,7 +25,7 @@ ADMIN_PAGE = """<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Registrations</title>
-<style>
+<style nonce="{{ nonce }}">
 :root { --bg:#0a1530; --bg-2:#0f1f42; --bg-3:#152a55; --border:#22396b; --text:#e8f0ff; --muted:#9db0d3; --accent:#19c3c9; --on-accent:#04202a; --radius:0.625rem; }
 @media (prefers-color-scheme: light) {
   :root { --bg:#f2f6fc; --bg-2:#ffffff; --bg-3:#e8eff9; --border:#d3deee; --text:#0e1b3a; --muted:#52627f; --accent:#0a8f96; --on-accent:#ffffff; }
@@ -68,6 +71,17 @@ def csv_safe(value) -> str:
     return text
 
 
+SITE_CSP = (
+    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
+    "connect-src 'self'; font-src 'self'; form-action 'self'; frame-ancestors 'none'; "
+    "base-uri 'none'; object-src 'none'"
+)
+ADMIN_CSP = (
+    "default-src 'none'; style-src 'nonce-{nonce}'; img-src 'self'; form-action 'none'; "
+    "frame-ancestors 'none'; base-uri 'none'"
+)
+
+
 def create_app(settings: Settings | None = None) -> Flask:
     settings = settings or load_settings()
     if not settings.admin_password:
@@ -78,6 +92,17 @@ def create_app(settings: Settings | None = None) -> Flask:
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
     app.config["MAX_CONTENT_LENGTH"] = 16 * 1024
     storage = Storage(settings.db_path)
+    client_salt = hashlib.sha256(("throttle:" + settings.admin_password).encode()).digest()
+
+    def client_id() -> str:
+        address = request.remote_addr or "unknown"
+        return hmac.new(client_salt, address.encode(), hashlib.sha256).hexdigest()[:32]
+
+    def same_origin() -> bool:
+        origin = request.headers.get("Origin")
+        if not origin:
+            return True
+        return urlsplit(origin).netloc.lower() == request.host.lower()
 
     def authorized() -> bool:
         auth = request.authorization
@@ -90,7 +115,12 @@ def create_app(settings: Settings | None = None) -> Flask:
     def admin_only(view):
         @wraps(view)
         def wrapper(*args, **kwargs):
+            client = client_id()
+            if storage.throttled("admin-fail", client, settings.admin_fail_limit, settings.admin_fail_window, record=False):
+                return Response("Too many attempts, try again later", 429, {"Retry-After": str(settings.admin_fail_window)})
             if not authorized():
+                if request.authorization:
+                    storage.note("admin-fail", client)
                 return Response(
                     "Authentication required",
                     401,
@@ -105,9 +135,27 @@ def create_app(settings: Settings | None = None) -> Flask:
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("Referrer-Policy", "same-origin")
         response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()")
+        response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
+        response.headers.setdefault("Cross-Origin-Resource-Policy", "same-origin")
+        response.headers.setdefault("Content-Security-Policy", SITE_CSP)
+        if request.is_secure:
+            response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
         if request.path.startswith("/admin") or request.path.startswith("/api"):
             response.headers["Cache-Control"] = "no-store"
+            response.headers["X-Robots-Tag"] = "noindex, nofollow"
         return response
+
+    @app.errorhandler(400)
+    @app.errorhandler(403)
+    @app.errorhandler(404)
+    @app.errorhandler(405)
+    @app.errorhandler(413)
+    @app.errorhandler(429)
+    def http_error(error):
+        if request.path.startswith("/api"):
+            return jsonify(ok=False, error=error.name), error.code
+        return Response(error.name, error.code, mimetype="text/plain")
 
     @app.get("/healthz")
     def healthz():
@@ -127,7 +175,16 @@ def create_app(settings: Settings | None = None) -> Flask:
 
     @app.post("/api/register")
     def register():
-        record, errors = parse_registration(request.get_json(silent=True))
+        if not same_origin():
+            abort(403)
+        if not request.is_json:
+            return jsonify(ok=False, errors=["body"]), 415
+        if storage.throttled("register", client_id(), settings.register_limit, settings.register_window):
+            return jsonify(ok=False, error="Too Many Requests"), 429, {"Retry-After": str(settings.register_window)}
+        payload = request.get_json(silent=True)
+        if is_bot(payload):
+            return jsonify(ok=True), 201
+        record, errors = parse_registration(payload)
         if errors:
             return jsonify(ok=False, errors=errors), 400
         storage.add(record)
@@ -137,7 +194,10 @@ def create_app(settings: Settings | None = None) -> Flask:
     @app.get("/admin/")
     @admin_only
     def admin():
-        return render_template_string(ADMIN_PAGE, rows=storage.all(), columns=COLUMNS)
+        nonce = secrets.token_urlsafe(16)
+        response = Response(render_template_string(ADMIN_PAGE, rows=storage.all(), columns=COLUMNS, nonce=nonce))
+        response.headers["Content-Security-Policy"] = ADMIN_CSP.format(nonce=nonce)
+        return response
 
     @app.get("/admin/export.csv")
     @admin_only

@@ -10,6 +10,16 @@ The same number is used in the git tag, the image tag in `docker-compose.yml` an
 
 ## Releases
 
+### v1.1.0
+
+- Anti-spam: hidden honeypot field and per-IP limit on registrations.
+- `/admin` locks an IP after too many wrong passwords.
+- `/api/register` accepts only JSON from the same origin.
+- Strict Content-Security-Policy, HSTS on HTTPS and other security headers; nonce for the admin styles.
+- Control and invisible characters are removed from fields, stricter email and phone checks (also in the browser).
+- Same email does not create a second row, it updates the first one.
+- New optional variables `REGISTER_LIMIT`, `REGISTER_WINDOW`, `ADMIN_FAIL_LIMIT`, `ADMIN_FAIL_WINDOW`. Existing `.env` and data keep working.
+
 ### v1.0.0
 
 - Registration page in English and Indonesian, demo mode for the preview.
