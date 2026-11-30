@@ -162,6 +162,13 @@ h2 { margin: 0 0 0.75rem; font-size: clamp(1.15rem, 2.5vw, 1.4rem); }
   align-items: start;
 }
 
+.grid.solo {
+  grid-template-columns: 1fr;
+  width: 100%;
+  max-width: 36rem;
+  margin-inline: auto;
+}
+
 .card {
   background: var(--bg-2);
   border: 1px solid var(--border);
