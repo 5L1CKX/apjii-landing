@@ -10,6 +10,13 @@ The same number is used in the git tag, the image tag in `docker-compose.yml` an
 
 ## Releases
 
+### v1.2.0
+
+- The live page (`web/`) is the registration form only: the hero and the "What the webinar covers" block are removed in both languages.
+- No promised invitation: the thank-you text is "You are registered for the webinar." / "Anda sudah terdaftar untuk webinar ini.", the consent text no longer mentions sending an invitation and has no placeholder note.
+- `docs/` (GitHub Pages) keeps the v1.1.0 page with the webinar block.
+- Backend, data schema and `.env` are unchanged, the update is the image tag only.
+
 ### v1.1.0
 
 - Anti-spam: hidden honeypot field and per-IP limit on registrations.

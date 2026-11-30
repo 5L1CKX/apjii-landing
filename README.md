@@ -4,7 +4,7 @@ Registration page for the nasctech webinar that follows the APJII Open Policy Me
 
 The page is in English and Indonesian (switch in the header), dark and light theme, built for phones first.
 
-All texts about the webinar and the consent wording are placeholders until RB approves them.
+Since v1.2.0 the live page is only the registration form: no block about the webinar program and no promised invitation email. Nothing sends emails, after the form the visitor sees a short "you are registered" message. The full version with the webinar block (placeholders until RB approves the texts) stays on GitHub Pages, see "Preview in demo mode".
 
 ## What is in the repo
 
@@ -12,7 +12,7 @@ All texts about the webinar and the consent wording are placeholders until RB ap
 |---|---|
 | `web/` | The page itself: `index.html`, `style.css`, `app.js`. Plain static files, no build step. |
 | `app/` | Flask backend: form intake, SQLite, admin page, CSV export. |
-| `docs/` | Generated copy of `web/` in demo mode (the form sends nothing). Built by `scripts/build_preview.py`. |
+| `docs/` | The v1.1.0 page with the webinar block, in demo mode (the form sends nothing). Served by GitHub Pages. Kept as is, not rebuilt from `web/`. |
 | `qr/` | `apjii-qr.svg` (vector, for print) and `apjii-qr.png` (2035 px). |
 | `scripts/` | `make_qr.py`, `build_preview.py`, `bootstrap.py`, `deliver.py`. |
 | `tests/` | pytest suite for the backend. |
@@ -57,7 +57,7 @@ python -m venv .venv
 What the support team needs:
 
 1. A host with Docker and a reverse proxy that terminates HTTPS for `go.nasctech.com` (DNS record and certificate are on your side).
-2. This repository at the `v1.1.0` tag.
+2. This repository at the `v1.2.0` tag.
 
 Steps:
 
@@ -171,17 +171,11 @@ Config is read once in `app/config.py` from environment variables. Paths in it a
 
 ## Preview in demo mode
 
-`docs/` is the same page with `<meta name="form-mode" content="demo">`: the form validates, shows "thank you" and sends nothing. The source from the path or `?src=` goes to the hidden `src` field but is not stored anywhere.
+`docs/` is the v1.1.0 page with `<meta name="form-mode" content="demo">`: the form validates, shows "thank you" and sends nothing. The source from the path or `?src=` goes to the hidden `src` field but is not stored anywhere.
 
-Rebuild after editing `web/`:
-
-```
-python scripts/build_preview.py
-```
+GitHub Pages serves it from `main`, folder `/docs`: https://5l1ckx.github.io/apjii-landing/. Since v1.2.0 `docs/` intentionally differs from `web/`: Pages keeps the full version with the webinar block, `go.nasctech.com` gets the form only. Do not run `scripts/build_preview.py` while both versions are needed, it overwrites `docs/` with the current `web/`.
 
 To look at it locally without the backend, open `docs/index.html` in a browser or run `python -m http.server -d docs 8080`.
-
-GitHub Pages is not enabled for this private repository: the current GitHub plan does not allow Pages for private repos.
 
 ## QR code
 
